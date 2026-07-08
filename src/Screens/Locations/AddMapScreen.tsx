@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, Animated, TextInput, Alert } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, Animated, TextInput, Alert, Dimensions } from 'react-native'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import HeaderLocation from './component/HeaderLocation'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -6,7 +6,7 @@ import SearchBar from '../../Component/SearchBar'
 import Button from '../../Component/Button'
 import { Colours } from '../../Theme/Colours/Color'
 import { Fonts } from '../../Theme/FontsSize'
-import { Map, Camera, Marker, CameraRef,MapRef } from "@maplibre/maplibre-react-native";
+import { Map, Camera, Marker, CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import Geolocation from 'react-native-geolocation-service';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -18,25 +18,28 @@ import { saveAddress, loadSavedData } from '../../State/AddressSlice';
 import { saveStorage, getStorage } from '../../Storage/AddressStore';
 import LocationCard from './component/LocationCard';
 import { Address } from '../../utility/Address';
-import Animateded,{useSharedValue ,useAnimatedStyle} from 'react-native-reanimated'
+import Animateded, { useSharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import Toast from 'react-native-toast-message';
 import { styles } from '../../Style/AddMapStyle';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const AddMapScreen = ({ navigation }: any) => {
     const dispatch = useDispatch();
     const addressState = useSelector((state: RootState) => state.address);
-    const translateHeight = useSharedValue(0)
+
 
     const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
     const [searchText, setSearchText] = useState('');
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [selectedAddress, setSelectedAddress] = useState('');
-const mapRef = useRef<MapRef>(null);
+    const mapRef = useRef<MapRef>(null);
     const [houseNumber, setHouseNumber] = useState('');
     const [landmark, setLandmark] = useState('');
     const [selectedType, setSelectedType] = useState<'Home' | 'Work' | 'Other'>('Home');
     const [isSavingMode, setIsSavingMode] = useState(false);
-
+    const animatedPosition = useSharedValue(SCREEN_HEIGHT);
+    const topHeaderHeight = useSharedValue(0);
     const bottomSheetRef = useRef<BottomSheet>(null);
     const snapPoints = useMemo(() => ['35%', '70%'], []);
     const skipNextReverseGeocode = useRef(false);
@@ -56,12 +59,12 @@ const mapRef = useRef<MapRef>(null);
         extrapolate: 'clamp',
     });
 
-   const MapAnimation = useAnimatedStyle(()=>{
-    
-    return{
-
-    }
-   })
+    const MapAnimation = useAnimatedStyle(() => {
+        const height = Math.max(0, animatedPosition.value - topHeaderHeight.value - 20);
+        return {
+            height: height,
+        };
+    });
     const fetchAddress = async (lat: number, lon: number) => {
         const res = await reverseGeocode(lat, lon);
         if (res && res.properties) {
@@ -132,7 +135,7 @@ const mapRef = useRef<MapRef>(null);
         Geolocation.getCurrentPosition(
             position => {
                 const { latitude, longitude } = position.coords;
-                
+
                 ({ latitude, longitude });
 
                 cameraRef.current?.flyTo({
@@ -225,70 +228,84 @@ const mapRef = useRef<MapRef>(null);
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: Colours.BoneWhite }}>
-            <View style={{ paddingHorizontal: 16 }}>
-                <HeaderLocation title={"Select a Location"} icon={"left"} />
+            <View onLayout={(e) => { topHeaderHeight.value = e.nativeEvent.layout.height; }} style={{ zIndex: 10 }}>
+                <View style={{ paddingHorizontal: 16 }}>
+                    <HeaderLocation title={"Select a Location"} icon={"left"} />
+                </View>
+
+                <View style={{ paddingHorizontal: 16, marginTop: 20, zIndex: 10 }}>
+                    <SearchBar
+                        title={'Search a Location'}
+                        value={searchText}
+                        onChangeText={setSearchText}
+                    />
+
+                    {searchResults.length > 0 && (
+                        <View style={styles.searchResultsContainer}>
+                            <FlatList
+                                data={searchResults}
+                                keyExtractor={(item, index) => item.properties.place_id || index.toString()}
+                                renderItem={({ item }) => (
+                                    <TouchableOpacity
+                                        style={styles.searchResultItem}
+                                        onPress={() => {
+                                            const [lon, lat] = item.geometry.coordinates;
+                                            skipNextReverseGeocode.current = true;
+                                            setLocation({ latitude: lat, longitude: lon });
+                                            setSelectedAddress(item.properties.formatted);
+                                            setSearchText('');
+                                            setSearchResults([]);
+                                            cameraRef.current?.flyTo({
+                                                center: [lon, lat],
+                                                zoom: 14,
+                                                duration: 1500,
+                                            });
+                                        }}
+                                    >
+                                        <MaterialIcons name="location-on" size={20} color={Colours.gray} />
+                                        <Text style={styles.searchResultText} numberOfLines={2}>
+                                            {item.properties.formatted}
+                                        </Text>
+                                    </TouchableOpacity>
+                                )}
+                                keyboardShouldPersistTaps="handled"
+                            />
+                        </View>
+                    )}
+                </View>
             </View>
 
-            <View style={{ paddingHorizontal: 16, marginTop: 20, zIndex: 10 }}>
-                <SearchBar
-                    title={'Search a Location'}
-                    value={searchText}
-                    onChangeText={setSearchText}
-                />
-
-                {searchResults.length > 0 && (
-                    <View style={styles.searchResultsContainer}>
-                        <FlatList
-                            data={searchResults}
-                            keyExtractor={(item, index) => item.properties.place_id || index.toString()}
-                            renderItem={({ item }) => (
-                                <TouchableOpacity
-                                    style={styles.searchResultItem}
-                                    onPress={() => {
-                                        const [lon, lat] = item.geometry.coordinates;
-                                        skipNextReverseGeocode.current = true;
-                                        setLocation({ latitude: lat, longitude: lon });
-                                        setSelectedAddress(item.properties.formatted);
-                                        setSearchText('');
-                                        setSearchResults([]);
-                                        cameraRef.current?.flyTo({
-                                            center: [lon, lat],
-                                            zoom: 14,
-                                            duration: 1500,
-                                        });
-                                    }}
-                                >
-                                    <MaterialIcons name="location-on" size={20} color={Colours.gray} />
-                                    <Text style={styles.searchResultText} numberOfLines={2}>
-                                        {item.properties.formatted}
-                                    </Text>
-                                </TouchableOpacity>
-                            )}
-                            keyboardShouldPersistTaps="handled"
-                        />
-                    </View>
-                )}
-            </View>
-
-            <View style={{ flex: 1, marginTop: 20 ,height:100}}>
+            <Animateded.View
+                style={[
+                    {
+                        marginTop: 20,
+                        overflow: 'hidden'
+                    },
+                    MapAnimation
+                ]}
+            >
                 {/*MAP USE MAPLIBRE*/}
-               <Map
-                   ref={mapRef}
-  style={[styles.map,]}
-  mapStyle={MAP_STYLE_URL}
-  onRegionDidChange={async () => {
-    const center = await mapRef.current?.getCenter();
+                <Map
+                    ref={mapRef}
+                    style={[styles.map,]}
+                    mapStyle={MAP_STYLE_URL}
+                    onRegionDidChange={async () => {
+                        const center = await mapRef.current?.getCenter();
 
-    if (center) {
-      const [longitude, latitude] = center;
+                        if (center) {
+                            const [longitude, latitude] = center;
 
-      setLocation({
-        latitude,
-        longitude,
-      });
-    }
-  }}
->
+                            if (!location ||
+                                Math.abs(location.latitude - latitude) > 0.00001 ||
+                                Math.abs(location.longitude - longitude) > 0.00001) {
+                                setLocation({
+                                    latitude,
+                                    longitude,
+                                });
+                            }
+                        }
+                    }}
+                >
                     <Camera
                         ref={cameraRef}
                         zoom={14}
@@ -328,18 +345,19 @@ const mapRef = useRef<MapRef>(null);
                     </Marker>
                 </Map>
                 <TouchableOpacity
-                    style={[styles.myLocationButton, { bottom: isSavingMode ? '72%' : 280 }]}
+                    style={[styles.myLocationButton, { bottom: 16 }]}
                     onPress={handleGoToCurrentLocation}
                     activeOpacity={0.8}
                 >
                     <MaterialIcons name="my-location" size={24} color={Colours.btnColours} />
                 </TouchableOpacity>
-            </View>
+            </Animateded.View>
 
             <View style={styles.bottomSheet}>
                 <BottomSheet
                     ref={bottomSheetRef}
                     snapPoints={snapPoints}
+                    animatedPosition={animatedPosition}
                     enablePanDownToClose={false}
                     enableOverDrag={false}
                     index={0}
@@ -352,6 +370,16 @@ const mapRef = useRef<MapRef>(null);
                             setIsSavingMode(true);
                         }
                     }}
+                    animateOnMount={true}
+                    activeOffsetY={[-5, 5]}
+                    failOffsetX={[-10, 10]}
+                    overDragResistanceFactor={0}
+                    onAnimate={(fromIndex, toIndex) => {
+                        if (toIndex === -1) {
+                            Keyboard.dismiss();
+                        }
+                    }}
+
                 >
                     <BottomSheetView style={styles.bottomSheetContent}>
                         {!isSavingMode ? (

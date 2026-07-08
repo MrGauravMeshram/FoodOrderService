@@ -21,9 +21,14 @@ import { CleaningEssentials } from '../../Data/CleaningEssentials'
 import { verticalScale } from '../../Theme/Normalization'
 import ExitApp from '../../utility/ExitApp'
 import { style } from '../../Style/HomeScreenStyle'
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { setIsSticky } from '../../State/StickySlice';
-import { AppDispatch } from '../../State/Store';
+import { AppDispatch, RootState } from '../../State/Store';
+import { loadSavedData, setSelectedLocation, setIsLoadingLocation } from '../../State/AddressSlice';
+import { getStorage, saveStorage } from '../../Storage/AddressStore';
+import Geolocation from 'react-native-geolocation-service';
+import { reverseGeocode } from '../../helpers/geoapify';
+import { Address } from '../../utility/Address';
 
 const { width } = Dimensions.get('window');
 
@@ -34,18 +39,46 @@ const [stickyPosition, setStickyPosition] = useState(0);
   const scrollRef = useAnimatedRef();
   const scrollOffset = useScrollOffset(scrollRef)
 const dispatch = useDispatch<AppDispatch>()
+  const selectedLocation = useSelector((state: RootState) => state.address.selectedLocation);
+  const addressState = useSelector((state: RootState) => state.address);
+  const [storageLoaded, setStorageLoaded] = useState(false);
+
   useEffect(() => {
-    checkPermission();
+    const loadInitialData = async () => {
+      try {
+        const storedData = await getStorage();
+        if (storedData) {
+          dispatch(loadSavedData({
+            ...storedData,
+            selectedLocation: null
+          }));
+        }
+      } catch (err) {
+        console.log("Error loading storage:", err);
+      } finally {
+        setStorageLoaded(true);
+      }
+    };
+    loadInitialData();
   }, []);
+
+  useEffect(() => {
+    if (!storageLoaded) return;
+
+    if (!selectedLocation) {
+      fetchCurrentLocation();
+    }
+  }, [storageLoaded, selectedLocation]);
+
   ExitApp();
-useEffect(() => {
-  console.log("stickyPosition:", stickyPosition);
-}, [stickyPosition]);
+  useEffect(() => {
+    console.log("stickyPosition:", stickyPosition);
+  }, [stickyPosition]);
 
 
-useEffect(() => {
-  dispatch(setIsSticky(isSticky));
-}, [isSticky, dispatch]);
+  useEffect(() => {
+    dispatch(setIsSticky(isSticky));
+  }, [isSticky, dispatch]);
 
   const HeaderAnimationStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
@@ -58,7 +91,9 @@ useEffect(() => {
 
     };
   })
-  const checkPermission = async () => {
+
+  const fetchCurrentLocation = async () => {
+    dispatch(setIsLoadingLocation(true));
     const hasPermission = await requestLocationPermission();
 
     if (!hasPermission) {
@@ -70,7 +105,44 @@ useEffect(() => {
           { text: 'Open Settings', onPress: () => Linking.openSettings() },
         ]
       );
+      dispatch(setIsLoadingLocation(false));
+      return;
     }
+
+    Geolocation.getCurrentPosition(
+      async position => {
+        const { latitude, longitude } = position.coords;
+
+        try {
+          const location = await reverseGeocode(latitude, longitude);
+          const formatted = location?.properties?.formatted || 'Unknown Location';
+
+          const currentAddr: Address = {
+            id: 'current',
+            title: 'Other',
+            address: formatted,
+            latitude,
+            longitude,
+            houseNumber: '',
+          };
+
+          dispatch(setSelectedLocation(currentAddr));
+        } catch (error) {
+          console.log("Error reverse geocoding or saving location:", error);
+        } finally {
+          dispatch(setIsLoadingLocation(false));
+        }
+      },
+      error => {
+        console.log("Geolocation Error:", error);
+        dispatch(setIsLoadingLocation(false));
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 10000,
+      }
+    );
   };
   const renderMostBookedItem = ({ item }: any) => (
     <ServiceCard

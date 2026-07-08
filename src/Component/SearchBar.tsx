@@ -9,12 +9,25 @@ type props = {
   value?: string;
   onChangeText?: (text: string) => void;
   editable?: boolean;
+
+  // add these
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
-const SearchBar = ({ title = 'Search Food What You Want', value, onChangeText, editable = true }: props) => {
+const SearchBar = ({
+  title = 'Search Food What You Want',
+  value,
+  onChangeText,
+  editable = true,
+  onFocus,
+  onBlur
+}: props) => {
+
   const [input, setInput] = useState('');
 
   const textValue = value !== undefined ? value : input;
+
   const handleTextChange = (val: string) => {
     if (onChangeText) {
       onChangeText(val);
@@ -25,18 +38,28 @@ const SearchBar = ({ title = 'Search Food What You Want', value, onChangeText, e
 
   return (
     <View style={Style.SearchBar}>
+
       <View style={Style.SearchIcon}>
-        <Feather name="search" color={Colours.btnColours} size={24} />
+        <Feather
+          name="search"
+          color={Colours.btnColours}
+          size={24}
+        />
       </View>
+
       <TextInput
         value={textValue}
         onChangeText={handleTextChange}
         style={{ flex: 1, color: Colours.Black }}
         placeholder={title}
-        placeholderTextColor='grey'
+        placeholderTextColor="grey"
         editable={editable}
-        
+
+        // add here
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
+
     </View>
   )
 }
@@ -49,7 +72,7 @@ const Style = StyleSheet.create({
     height: verticalScale(50),
     width: "100%",
     flexDirection: "row",
-    borderWidth:0.8,
+    borderWidth: 0.8,
     backgroundColor: Colours.white,
     borderRadius: scale(10),
   },

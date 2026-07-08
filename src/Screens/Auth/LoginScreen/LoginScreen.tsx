@@ -94,20 +94,14 @@ const LoginScreen = ({ navigation }: any) => {
               placeHolder="Enter your mobile number"
               length={10}
               value={number}
+              hasError={checkNumber}
               onChangeText={(text) => {
                 setNumber(text)
-
-                if (text.length === 10) {
-                  setCheckNumber(false)
-                }
+                setCheckNumber(false)
               }}
             />
           </View>
         </View>
-
-        {checkNumber ? (<View>
-          <Text style={{ color: "red", paddingLeft: 90, marginTop: 5 }}>Enter Phone Number is not valid</Text>
-        </View>) : null}
 
 
         <View style={styles.btn}>

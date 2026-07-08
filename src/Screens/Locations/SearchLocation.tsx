@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, StatusBar, Alert, ScrollView, FlatList, TouchableOpacity } from 'react-native'
+import { View, Text, StyleSheet, StatusBar, Alert, ScrollView, FlatList, TouchableOpacity, PermissionsAndroid } from 'react-native'
 import React, { useEffect, useState, useRef } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import HeaderLocation from './component/HeaderLocation'
@@ -10,9 +10,10 @@ import { searchPlaces, reverseGeocode } from "../../helpers/geoapify";
 import LocationCard from './component/LocationCard'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState } from '../../State/Store'
-import { loadSavedData, deleteAddress, setSelectedLocation } from '../../State/AddressSlice'
+import { loadSavedData, deleteAddress, setSelectedLocation, addRecentLocation } from '../../State/AddressSlice'
 import { getStorage, saveStorage } from '../../Storage/AddressStore'
 import { Address } from '../../utility/Address'
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { scale, verticalScale } from '../../Theme/Normalization'
 import ScalePressable from '../../Component/ScalePressable'
@@ -24,9 +25,10 @@ const SearchLocation = ({ navigation }: any) => {
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const addressState = useSelector((state: RootState) => state.address)
     const savedAddresses = addressState.savedAddresses
+    const recentLocations = addressState.recentLocations || []
     const [currentLocation, setCurrentLocation] = useState<string>('')
-    const [selectedAddress, setSelectedAddress] = useState<any[]>([]);
-    
+    const [currentCoords, setCurrentCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+    const [isSearchFocused, setIsSearchFocused] = useState(false);
     useEffect(() => {
         const loadInitialData = async () => {
             try {
@@ -44,31 +46,42 @@ const SearchLocation = ({ navigation }: any) => {
             return;
         }
 
-
-
-        Geolocation.getCurrentPosition(
-            async position => {
-                const { latitude, longitude } = position.coords;
-
-                console.log("Latitude:", latitude);
-                console.log("Longitude:", longitude);
-
-                const location = await reverseGeocode(latitude, longitude);
-
-                console.log(location);
-
-                console.log("Address:", location?.properties?.formatted);
-                setCurrentLocation(location?.properties?.formatted || '')
-            },
-            error => {
-                console.log(error);
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 15000,
-                maximumAge: 10000,
+        const fetchLoc = async () => {
+            const hasPermission = await PermissionsAndroid.check(
+                PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+            );
+            if (!hasPermission) {
+                console.log("Location permission not granted, skipping geocode on SearchLocation");
+                return;
             }
-        );
+
+            Geolocation.getCurrentPosition(
+                async position => {
+                    const { latitude, longitude } = position.coords;
+                    setCurrentCoords({ latitude, longitude });
+
+                    console.log("Latitude:", latitude);
+                    console.log("Longitude:", longitude);
+
+                    const location = await reverseGeocode(latitude, longitude);
+
+                    console.log(location);
+
+                    console.log("Address:", location?.properties?.formatted);
+                    setCurrentLocation(location?.properties?.formatted || '')
+                },
+                error => {
+                    console.log(error);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 10000,
+                }
+            );
+        };
+
+        fetchLoc();
     }, []);
     useEffect(() => {
         if (!searchText.trim()) {
@@ -86,12 +99,7 @@ const SearchLocation = ({ navigation }: any) => {
 
 
 
-    const fetchAddress = async (lat: number, lon: number) => {
-        const res = await reverseGeocode(lat, lon);
-        if (res && res.properties) {
-            setSelectedAddress(res.properties.formatted);
-        }
-    };
+
 
     const handleDeleteAddress = (id: string) => {
         Alert.alert(
@@ -131,8 +139,8 @@ const SearchLocation = ({ navigation }: any) => {
             id: 'current',
             title: 'Other',
             address: currentLocation,
-            latitude: 0,
-            longitude: 0,
+            latitude: currentCoords?.latitude || 0,
+            longitude: currentCoords?.longitude || 0,
             houseNumber: '',
         };
         dispatch(setSelectedLocation(currentAddr));
@@ -175,6 +183,8 @@ const SearchLocation = ({ navigation }: any) => {
                         title="Search a Location"
                         value={searchText}
                         onChangeText={setSearchText}
+                        onFocus={() => setIsSearchFocused(true)}
+                        onBlur={() => setIsSearchFocused(false)}
                     />
                 </View>
                 {searchResults.length > 0 && (
@@ -185,23 +195,38 @@ const SearchLocation = ({ navigation }: any) => {
                             renderItem={({ item }) => (
                                 <TouchableOpacity
                                     style={Style.searchResultItem}
-                                    onPress={() => {
+                                    onPress={async () => {
                                         const [lon, lat] = item.geometry.coordinates;
-                                        const newAddress = {
+                                        const newAddress: Address = {
                                             id: Date.now().toString(),
-                                            title: "Recent",
+                                            title: "Other",
                                             address: item.properties.formatted,
                                             latitude: lat,
                                             longitude: lon,
+                                            houseNumber: '',
                                         };
 
-                                        setSelectedAddress(prev => [
-                                            newAddress,
-                                            ...prev,
-                                        ]);
+                                        dispatch(setSelectedLocation(newAddress));
+                                        dispatch(addRecentLocation(newAddress));
+
+                                        try {
+                                            const updatedRecent = [
+                                                newAddress,
+                                                ...recentLocations.filter(r => r.address !== newAddress.address)
+                                            ];
+                                            const updatedState = {
+                                                ...addressState,
+                                                selectedLocation: newAddress,
+                                                recentLocations: updatedRecent,
+                                            };
+                                            await saveStorage(updatedState);
+                                        } catch (err) {
+                                            console.log("Error saving location:", err);
+                                        }
 
                                         setSearchText('');
                                         setSearchResults([]);
+                                        navigation.goBack();
                                     }}
                                 >
                                     <MaterialIcons name="location-on" size={20} color={Colours.gray} />
@@ -231,21 +256,26 @@ const SearchLocation = ({ navigation }: any) => {
                     onPress={() => navigation.navigate("AddMapScreen")}>
                     <LocationCard icon="add-location" title="Add New Address" address={''} />
                 </ScalePressable>
-            
-                {selectedAddress.length > 0 && (
-                    <View style={{ paddingHorizontal: 16 ,marginTop:16}}>
+
+                {isSearchFocused && recentLocations.length > 0 && (
+                    <View style={{ paddingHorizontal: 16, marginTop: 16 }}>
 
                         <Text style={Style.sectionTitle}>
                             Recent Addresses
                         </Text>
-                         
-                        {selectedAddress.map(item => (
-                            <LocationCard
+
+                        {recentLocations.map(item => (
+                            <ScalePressable
                                 key={item.id}
-                                icon="watch-later"
-                                title={item.address}
-                                address=""
-                            />
+                                style={{ marginVertical: verticalScale(4) }}
+                                onPress={() => handleSelectSavedLocation(item)}
+                            >
+                                <LocationCard
+                                    icon="watch-later"
+                                    title={item.address}
+                                    address=""
+                                />
+                            </ScalePressable>
                         ))}
 
                     </View>

@@ -2,23 +2,17 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Address } from "../utility/Address";
 
 interface AddressState {
-
     selectedLocation: Address | null;
-
     recentLocations: Address[];
-
     savedAddresses: Address[];
-
+    isLoadingLocation: boolean;
 }
 
 const initialState: AddressState = {
-
     selectedLocation: null,
-
     recentLocations: [],
-
     savedAddresses: [],
-
+    isLoadingLocation: false,
 };
 
 const addressSlice = createSlice({
@@ -67,31 +61,24 @@ const addressSlice = createSlice({
         },
 
         loadSavedData: (state, action: PayloadAction<AddressState>) => {
-
             state.selectedLocation = action.payload.selectedLocation;
-
             state.savedAddresses = action.payload.savedAddresses;
-
             state.recentLocations = action.payload.recentLocations;
+        },
 
+        setIsLoadingLocation: (state, action: PayloadAction<boolean>) => {
+            state.isLoadingLocation = action.payload;
         }
-
     }
-
 });
 
 export const {
-
     setSelectedLocation,
-
     addRecentLocation,
-
     saveAddress,
-
     deleteAddress,
-
-    loadSavedData
-
+    loadSavedData,
+    setIsLoadingLocation
 } = addressSlice.actions;
 
 export default addressSlice.reducer;

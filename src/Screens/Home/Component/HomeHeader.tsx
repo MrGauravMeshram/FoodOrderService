@@ -3,28 +3,34 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import React,{useState,useEffect} from 'react'
+import React, { useState, useEffect } from 'react'
 import { FontSize, Fonts } from '../../../Theme/FontsSize';
 import { Colours } from '../../../Theme/Colours/Color';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
+
 import { RootState } from '../../../State/Store';
 import { scale, verticalScale } from '../../../Theme/Normalization';
 
 const HomeHeader = () => {
   const navigation = useNavigation<any>();
   const selectedLocation = useSelector((state: RootState) => state.address.selectedLocation);
+  const isLoadingLocation = useSelector((state: RootState) => state.address.isLoadingLocation);
 
-  const headerTitle = selectedLocation
-    ? (selectedLocation.landmark || selectedLocation.address.split(',')[0].trim() || selectedLocation.title)
-    : "Select Location";
+  const headerTitle = isLoadingLocation
+    ? "Fetching Location..."
+    : (selectedLocation
+      ? (selectedLocation.landmark || selectedLocation.address.split(',')[0].trim() || selectedLocation.title)
+      : "Select Location");
 
-  const headerSubtitle = selectedLocation
-    ? (selectedLocation.landmark
-      ? `${selectedLocation.houseNumber ? `${selectedLocation.houseNumber}, ` : ''}${selectedLocation.address}`
-      : (selectedLocation.address.split(',').slice(1).map(p => p.trim()).filter(Boolean).join(', ') || selectedLocation.address)
-    )
-    : "";
+  const headerSubtitle = isLoadingLocation
+    ? "Please wait..."
+    : (selectedLocation
+      ? (selectedLocation.landmark
+        ? `${selectedLocation.houseNumber ? `${selectedLocation.houseNumber}, ` : ''}${selectedLocation.address}`
+        : (selectedLocation.address.split(',').slice(1).map(p => p.trim()).filter(Boolean).join(', ') || selectedLocation.address)
+      )
+      : "");
 
   return (
     <View style={Style.container}>
@@ -42,7 +48,7 @@ const HomeHeader = () => {
       </View>
       <View style={Style.containerBox}>
         <View style={Style.money}>
-          <FontAwesome name="money" color="#FFF" size={24} />
+          <MaterialCommunityIcons name="cart-outline" color="#FFF" size={25} />
         </View>
         <View style={Style.Profile}>
           <MaterialCommunityIcons name="account-circle-outline" color="#000" size={scale(40)} />
@@ -67,7 +73,7 @@ const Style = StyleSheet.create({
     fontSize: FontSize.lg,
     fontFamily: Fonts.MontserrateSemiBold,
     color: Colours.white,
-    width:scale(200)
+    width: scale(200)
   },
   subtitle: {
     color: Colours.white,

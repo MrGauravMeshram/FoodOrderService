@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
     },
     myLocationButton: {
         position: 'absolute',
-        bottom: 280,
+        top: 20,
         right: 16,
         width: 50,
         height: 50,

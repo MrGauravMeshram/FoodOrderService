@@ -8,23 +8,20 @@ type props = {
   placeHolder: string;
   length?: number;
   editable?: boolean;
-  checkNumber?: any;
-  setChecknumber?: (value: boolean) => void;
   value?: string;
   onChangeText?: (text: string) => void;
+  hasError?: boolean;
 }
 
 const InputFeild = ({
   placeHolder,
   length,
   editable = true,
-  setChecknumber,
-  checkNumber,
   value: propValue,
   onChangeText,
+  hasError = false,
 }: props) => {
   const [value, setValue] = useState(propValue || "")
-  const [showError, setShowError] = useState(false)
 
   useEffect(() => {
     if (propValue !== undefined) {
@@ -32,29 +29,9 @@ const InputFeild = ({
     }
   }, [propValue])
 
-  useEffect(() => {
-     console.log
-  },[])
-
-  useEffect(() => {
-    if (value.length === 10) {
-      setShowError(false);
-      setChecknumber?.(false);
-    } else {
-      setChecknumber?.(true);
-      checkNumber?.(value);
-
-      if (value.length === 0) {
-        setShowError(false); 
-      } else {
-        setShowError(true); 
-      }
-    }
-  }, [value]);
-
   return (
     <View>
-      <View style={[Style.inputContainer, { borderColor: showError ? Colours.error : "grey" }]}>
+      <View style={[Style.inputContainer, { borderColor: hasError ? Colours.error : "grey" }]}>
         <View>
           <Text style={{ fontSize: 16, fontWeight: '600' }}>+91</Text>
         </View>
@@ -72,7 +49,7 @@ const InputFeild = ({
           keyboardType='number-pad'
         />
       </View>
-      {showError && (
+      {hasError && (
         <View style={Style.errorContainer}>
           <Text style={Style.errorText}>Please Enter Valid Number</Text>
         </View>
