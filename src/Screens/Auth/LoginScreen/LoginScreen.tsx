@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, Image, Dimensions ,StatusBar} from 'react-native';
-import React, { useState,useEffect } from 'react';
+import { View, Text, StyleSheet, Image, Dimensions, StatusBar } from 'react-native';
+import React, { useState, useEffect } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import OtpInput from './Components/OtpInput';
@@ -17,18 +17,42 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const { width } = Dimensions.get('window');
 
 const LoginScreen = ({ navigation }: any) => {
-  const [isOtpComplete, setIsOtpComplete] = useState(false);
-  const [checked, setChecked] = useState(false)
-  const [checkNumber,setCheckNumber] = useState(true)
-  const [check,setCheck]= useState()
-  const [number,setNumber] = useState("")
 
+
+  const [checkNumber, setCheckNumber] = useState(false)
+
+  const [number, setNumber] = useState("")
+  const sendOtp = () => {
+
+    if (number.length !== 10) {
+
+      setCheckNumber(true);
+
+      return;
+    }
+
+
+    setCheckNumber(false);
+
+
+    Toast.show({
+      type: "success",
+      text1: "OTP sent successfully",
+      position: "bottom"
+    });
+
+
+    navigation.navigate("Otp", {
+      mobile: number
+    });
+
+  }
 
 
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content"/>
+      <StatusBar barStyle="dark-content" />
       <KeyboardAwareScrollView
         style={styles.container}
         contentContainerStyle={styles.contentContainer}
@@ -59,7 +83,7 @@ const LoginScreen = ({ navigation }: any) => {
         </View>
 
         <View>
-          <Text style={styles.LoginText}>Login or SignUp</Text>
+          <Text style={styles.LoginText}>Login</Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: scale(16), marginTop: verticalScale(25), gap: scale(10) }}>
           <View style={{ height: verticalScale(50), width: scale(50), backgroundColor: "white", borderRadius: scale(10), justifyContent: "center", alignItems: "center", borderWidth: 0.8, borderColor: "grey", elevation: 5 }}>
@@ -69,42 +93,28 @@ const LoginScreen = ({ navigation }: any) => {
             <InputFeild
               placeHolder="Enter your mobile number"
               length={10}
-              editable={!checked}
-              setChecknumber = {setCheckNumber}
-              checkNumber = {setCheck}
-              
+              value={number}
+              onChangeText={(text) => {
+                setNumber(text)
+
+                if (text.length === 10) {
+                  setCheckNumber(false)
+                }
+              }}
             />
           </View>
         </View>
-        <View style={styles.checkbox}>
-          <CheckBox
-            checked={checked}
-            onPress={() => setChecked(!checked)} disabled = {checkNumber} />
-          <Text>Get OTP</Text>
-        </View>
 
-        <View style={styles.Otp}>
-          <Text style={{ marginBottom: verticalScale(10), marginLeft: scale(25) }}>Enter Your OTP</Text>
-          <OtpInput
-            enabled={checked}
-            onOtpComplete={setIsOtpComplete} />
-        </View>
-          <View><Text>{number}</Text></View>
+        {checkNumber ? (<View>
+          <Text style={{ color: "red", paddingLeft: 90, marginTop: 5 }}>Enter Phone Number is not valid</Text>
+        </View>) : null}
+
+
         <View style={styles.btn}>
-          <Button title="Login" disabled={!isOtpComplete}
-            onPress={async () => {
-              try {
-                await AsyncStorage.setItem('isLoggedIn', 'true');
-                Toast.show({
-                  type: 'success',
-                  text1: 'Login successful',
-                  position: 'bottom',
-                });
-                navigation.replace("Home");
-              } catch (err) {
-                console.log("Error:", err);
-              }
-            }} />
+          <Button
+            title="Send OTP"
+            onPress={sendOtp}
+          />
         </View>
 
 
@@ -158,7 +168,7 @@ const styles = StyleSheet.create({
 
   },
   btn: {
-    marginTop: verticalScale(30),
+    marginTop: verticalScale(15),
     paddingHorizontal: scale(16),
     height: scale(20),
     marginBottom: verticalScale(30),

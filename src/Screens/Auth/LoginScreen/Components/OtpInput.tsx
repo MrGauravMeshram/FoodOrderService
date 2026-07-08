@@ -9,21 +9,33 @@ type Props = {
 };
 
 const OtpInputs = ({ enabled, onOtpComplete }: Props) => {
-  const [otp, setOtp] = useState<string[]>(['', '', '', '']);
+  const [otp, setOtp] = useState<string[]>(['', '', '', '',]);
   const inputRefs = useRef<Array<TextInput | null>>([]);
 
   const handleChange = (value: string, index: number) => {
+
     if (!/^\d*$/.test(value)) return;
 
     const newOtp = [...otp];
-    newOtp[index] = value.slice(-1);
+
+    newOtp[index] = value;
+
     setOtp(newOtp);
-    const isComplete = newOtp.every(item => item !== '');
-    onOtpComplete(isComplete);
-    if (value && index < otp.length - 1) {
-      inputRefs.current[index + 1]?.focus();
+
+
+    if (value !== "" && index < otp.length - 1) {
+
+      setTimeout(() => {
+        inputRefs.current[index + 1]?.focus();
+      }, 50)
+
     }
-  };
+
+
+    const isComplete = newOtp.every(item => item !== "");
+
+    onOtpComplete(isComplete);
+  }
 
   const handleKeyPress = (event: any, index: number) => {
     if (event.nativeEvent.key === 'Backspace' && !otp[index] && index > 0) {
@@ -39,12 +51,16 @@ const OtpInputs = ({ enabled, onOtpComplete }: Props) => {
       {otp.map((digit, index) => (
         <View style={styles.inputContainer} key={index}>
           <TextInput
-            ref={(ref) => {
-              inputRefs.current[index] = ref;
+            ref={(input) => {
+              inputRefs.current[index] = input;
             }}
             value={digit}
-            onChangeText={(value) => handleChange(value, index)}
-            onKeyPress={(event) => handleKeyPress(event, index)}
+            onChangeText={(value) => {
+              handleChange(value, index);
+            }}
+            onKeyPress={(event) => {
+              handleKeyPress(event, index);
+            }}
             maxLength={1}
             editable={enabled}
             keyboardType="number-pad"
@@ -63,7 +79,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     gap: 12,
-    paddingLeft: 35,
+    marginTop: 8
   },
   inputContainer: {
     height: 50,

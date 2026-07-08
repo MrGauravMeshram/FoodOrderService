@@ -6,6 +6,7 @@ import BottomNavigation from './BottomNavigation';
 import OnboardingScreen from '../Screens/Auth/OnboardingScreen/OnboardingScreen'
 import SearchLocation from '../Screens/Locations/SearchLocation';
 import AddMapScreen from '../Screens/Locations/AddMapScreen';
+import OTPScreen from '../Screens/Auth/LoginScreen/OTPScreen';
 import React from 'react'
 const Stack = createNativeStackNavigator();
 const StackNavigation = () => {
@@ -20,6 +21,9 @@ const StackNavigation = () => {
           animation: 'slide_from_bottom',
         }} />
         <Stack.Screen name='AddMapScreen' component={AddMapScreen} options={{
+          animation: 'slide_from_right',
+        }} />
+        <Stack.Screen name='Otp' component={OTPScreen} options={{
           animation: 'slide_from_right',
         }} />
       </Stack.Navigator>
