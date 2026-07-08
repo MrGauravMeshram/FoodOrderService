@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, Image, Dimensions ,StatusBar} from 'react-native';
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import OtpInput from './Components/OtpInput';
@@ -19,6 +19,9 @@ const { width } = Dimensions.get('window');
 const LoginScreen = ({ navigation }: any) => {
   const [isOtpComplete, setIsOtpComplete] = useState(false);
   const [checked, setChecked] = useState(false)
+  const [checkNumber,setCheckNumber] = useState(true)
+  const [check,setCheck]= useState()
+  const [number,setNumber] = useState("")
 
 
 
@@ -37,7 +40,7 @@ const LoginScreen = ({ navigation }: any) => {
         <View style={styles.ImageContainer}>
           <Carousel
             width={width}
-            height={verticalScale(400)}
+            height={verticalScale(300)}
             data={CarouselData}
             autoPlay
             loop
@@ -67,13 +70,16 @@ const LoginScreen = ({ navigation }: any) => {
               placeHolder="Enter your mobile number"
               length={10}
               editable={!checked}
+              setChecknumber = {setCheckNumber}
+              checkNumber = {setCheck}
+              
             />
           </View>
         </View>
         <View style={styles.checkbox}>
           <CheckBox
             checked={checked}
-            onPress={() => setChecked(!checked)} />
+            onPress={() => setChecked(!checked)} disabled = {checkNumber} />
           <Text>Get OTP</Text>
         </View>
 
@@ -83,7 +89,7 @@ const LoginScreen = ({ navigation }: any) => {
             enabled={checked}
             onOtpComplete={setIsOtpComplete} />
         </View>
-
+          <View><Text>{number}</Text></View>
         <View style={styles.btn}>
           <Button title="Login" disabled={!isOtpComplete}
             onPress={async () => {
@@ -119,7 +125,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   ImageContainer: {
-    height: verticalScale(430),
+    height: verticalScale(300),
   },
   image: {
     width: '100%',

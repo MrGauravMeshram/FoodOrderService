@@ -7,7 +7,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 type props = {
     icon: string;
     title: string;
-    address: string;
+    address: any;
     distance?: string;
     phoneNumber?: string;
     onDelete?: () => void;

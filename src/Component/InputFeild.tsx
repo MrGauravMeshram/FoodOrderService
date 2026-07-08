@@ -7,20 +7,35 @@ import { FontSize, Fonts } from '../Theme/FontsSize';
 type props = {
   placeHolder: string,
   length?: number,
-  editable?: boolean;
+  editable?: boolean,
+  checkNumber : any
+    setChecknumber?: (value: boolean) => void;
 }
 
-const InputFeild = ({ placeHolder, length, editable = true }: props) => {
+const InputFeild = ({ placeHolder, length, editable = true ,setChecknumber,checkNumber}: props) => {
   const [value, setValue] = useState("")
   const [showError, setShowError] = useState(false)
-  useEffect(() => {
-    if (value.length > 0 && value.length < 10) {
-      setShowError(true);
-    } else {
-      setShowError(false)
-    }
-  }, [value])
 
+  useEffect(() => {
+     console.log
+  },[])
+ useEffect(() => {
+
+  if (value.length === 10) {
+    setShowError(false);
+    setChecknumber?.(false);
+  } else {
+   
+    setChecknumber?.(true);
+    checkNumber(value)
+
+    if (value.length === 0) {
+      setShowError(false); 
+    } else {
+      setShowError(true); 
+    }
+  }
+}, [value]);
   return (
     <View>
       <View style={[Style.inputContainer, { borderColor: showError ? Colours.error : "grey" }]}>

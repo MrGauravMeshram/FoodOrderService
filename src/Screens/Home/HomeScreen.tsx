@@ -1,4 +1,4 @@
-import {View, Text, StatusBar, ImageBackground, Alert, Linking} from 'react-native'
+import {View, Text, StatusBar, ImageBackground, Alert, Linking,} from 'react-native'
 import React,{useState} from 'react'
 import { Colours } from '../../Theme/Colours/Color'
 import HomeHeader from './Component/HomeHeader'
@@ -21,17 +21,19 @@ import { CleaningEssentials } from '../../Data/CleaningEssentials'
 import { verticalScale } from '../../Theme/Normalization'
 import ExitApp from '../../utility/ExitApp'
 import { style } from '../../Style/HomeScreenStyle'
-
+import { useDispatch } from 'react-redux';
+import { setIsSticky } from '../../State/StickySlice';
+import { AppDispatch } from '../../State/Store';
 
 const { width } = Dimensions.get('window');
 
 
 const HomeScreen = () => {
-const [isSticky, setIsSticky] = useState(false);
+const [isSticky, setLocalIsSticky] = useState(false);
 const [stickyPosition, setStickyPosition] = useState(0);
   const scrollRef = useAnimatedRef();
   const scrollOffset = useScrollOffset(scrollRef)
-
+const dispatch = useDispatch<AppDispatch>()
   useEffect(() => {
     checkPermission();
   }, []);
@@ -39,6 +41,11 @@ const [stickyPosition, setStickyPosition] = useState(0);
 useEffect(() => {
   console.log("stickyPosition:", stickyPosition);
 }, [stickyPosition]);
+
+
+useEffect(() => {
+  dispatch(setIsSticky(isSticky));
+}, [isSticky, dispatch]);
 
   const HeaderAnimationStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
@@ -101,7 +108,7 @@ useEffect(() => {
 
   return (
     <View style={style.Container}>
-      <StatusBar barStyle='light-content' />
+      <StatusBar barStyle= {isSticky?"dark-content":"light-content"} />
       <Animated.ScrollView ref={scrollRef}
         scrollEventThrottle={16}
         stickyHeaderIndices={[2]}
@@ -117,7 +124,7 @@ useEffect(() => {
   console.log("sticky:", sticky);
 
   if (sticky !== isSticky) {
-    setIsSticky(sticky);
+     setLocalIsSticky(sticky);
   }
 }}
         contentContainerStyle={{ paddingBottom: verticalScale(70) }}
@@ -173,6 +180,11 @@ useEffect(() => {
             snapEnabled
             data={BannerData}
             scrollAnimationDuration={800}
+           onConfigurePanGesture={(gesture) => {
+    gesture
+      .activeOffsetX([-10, 10]) 
+      .failOffsetY([-5, 5]);    
+  }}
             renderItem={({ item }) => (
               <ServiceBanner
                 image={item.image}

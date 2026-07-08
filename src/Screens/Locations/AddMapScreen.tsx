@@ -6,7 +6,7 @@ import SearchBar from '../../Component/SearchBar'
 import Button from '../../Component/Button'
 import { Colours } from '../../Theme/Colours/Color'
 import { Fonts } from '../../Theme/FontsSize'
-import { Map, Camera, Marker, CameraRef } from "@maplibre/maplibre-react-native";
+import { Map, Camera, Marker, CameraRef,MapRef } from "@maplibre/maplibre-react-native";
 import Geolocation from 'react-native-geolocation-service';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -18,19 +18,20 @@ import { saveAddress, loadSavedData } from '../../State/AddressSlice';
 import { saveStorage, getStorage } from '../../Storage/AddressStore';
 import LocationCard from './component/LocationCard';
 import { Address } from '../../utility/Address';
+import Animateded,{useSharedValue ,useAnimatedStyle} from 'react-native-reanimated'
 import Toast from 'react-native-toast-message';
 import { styles } from '../../Style/AddMapStyle';
 
 const AddMapScreen = ({ navigation }: any) => {
     const dispatch = useDispatch();
     const addressState = useSelector((state: RootState) => state.address);
-
+    const translateHeight = useSharedValue(0)
 
     const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
     const [searchText, setSearchText] = useState('');
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [selectedAddress, setSelectedAddress] = useState('');
-
+const mapRef = useRef<MapRef>(null);
     const [houseNumber, setHouseNumber] = useState('');
     const [landmark, setLandmark] = useState('');
     const [selectedType, setSelectedType] = useState<'Home' | 'Work' | 'Other'>('Home');
@@ -55,7 +56,12 @@ const AddMapScreen = ({ navigation }: any) => {
         extrapolate: 'clamp',
     });
 
+   const MapAnimation = useAnimatedStyle(()=>{
+    
+    return{
 
+    }
+   })
     const fetchAddress = async (lat: number, lon: number) => {
         const res = await reverseGeocode(lat, lon);
         if (res && res.properties) {
@@ -126,7 +132,8 @@ const AddMapScreen = ({ navigation }: any) => {
         Geolocation.getCurrentPosition(
             position => {
                 const { latitude, longitude } = position.coords;
-                setLocation({ latitude, longitude });
+                
+                ({ latitude, longitude });
 
                 cameraRef.current?.flyTo({
                     center: [longitude, latitude],
@@ -263,12 +270,25 @@ const AddMapScreen = ({ navigation }: any) => {
                 )}
             </View>
 
-            <View style={{ flex: 1, marginTop: 20 }}>
+            <View style={{ flex: 1, marginTop: 20 ,height:100}}>
                 {/*MAP USE MAPLIBRE*/}
-                <Map
-                    style={styles.map}
-                    mapStyle={MAP_STYLE_URL}
-                >
+               <Map
+                   ref={mapRef}
+  style={[styles.map,]}
+  mapStyle={MAP_STYLE_URL}
+  onRegionDidChange={async () => {
+    const center = await mapRef.current?.getCenter();
+
+    if (center) {
+      const [longitude, latitude] = center;
+
+      setLocation({
+        latitude,
+        longitude,
+      });
+    }
+  }}
+>
                     <Camera
                         ref={cameraRef}
                         zoom={14}

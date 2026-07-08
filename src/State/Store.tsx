@@ -1,11 +1,12 @@
 import { configureStore } from "@reduxjs/toolkit";
 import addressReducer from "../State/AddressSlice"
-
+import StickyReducer from './StickySlice'
 export const store = configureStore({
 
     reducer: {
 
-        address: addressReducer
+        address: addressReducer,
+        sticky:StickyReducer
 
     }
 

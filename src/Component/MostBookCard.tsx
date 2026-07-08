@@ -1,4 +1,4 @@
-import React from 'react';
+import React ,{useState,useEffect}from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, } from 'react-native';
 import { Colours } from '../Theme/Colours/Color';
 import { scale, verticalScale } from '../Theme/Normalization';
@@ -15,6 +15,17 @@ type Props = {
 };
 
 const ServiceCard = ({image,title, rating,reviews,price, onPress,}: Props) => {
+
+const [count,setCount] = useState(0)
+const [checkcount,setCheckCount] =useState(false);
+
+useEffect(()=>{
+    if(count>0){
+        setCheckCount(true);
+    }else{
+        setCheckCount(false);
+    }
+},[count])
     return (
         <ScalePressable
             style={styles.card}
@@ -38,10 +49,10 @@ const ServiceCard = ({image,title, rating,reviews,price, onPress,}: Props) => {
                     <Text style={styles.price}>₹{price}</Text>
                 </View>
 
-                <TouchableOpacity style={styles.addBtn}>
-                    <Text style={styles.addText}>Add</Text>
-
+                <TouchableOpacity style={styles.addBtn} onPress={()=>setCheckCount(true)}>
+                    {checkcount?<Text style={[styles.addText,{color:"green"}]}>Added</Text>:<Text style={styles.addText}>Add</Text>}
                 </TouchableOpacity>
+
             </View>
         </ScalePressable>
     );

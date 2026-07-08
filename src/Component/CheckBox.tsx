@@ -2,6 +2,7 @@ import { TouchableOpacity, StyleSheet } from 'react-native'
 import React from 'react'
 import { Colours } from '../Theme/Colours/Color';
 import Entypo from 'react-native-vector-icons/Entypo';
+import Toast from 'react-native-toast-message';
 type Props = {
   checked: boolean;
   onPress: () => void;
@@ -11,11 +12,23 @@ type Props = {
 const CheckBox = ({
   checked,
   onPress,
-  disabled = false,
+  disabled,
 }: Props) => {
 
+   const handlePress = () => {
+    if (disabled===false) {
+      Toast.show({
+        type: 'success',
+        text1: 'OTP send Successfully.',
+        position:"top",
+        visibilityTime:1500
+      });
+    }
+
+    onPress();
+  };
   return (
-    <TouchableOpacity onPress={onPress} disabled={disabled} style={[
+    <TouchableOpacity onPress={handlePress} disabled={disabled} style={[
       Style.Container,
       {
         opacity: disabled ? 0.4 : 1,

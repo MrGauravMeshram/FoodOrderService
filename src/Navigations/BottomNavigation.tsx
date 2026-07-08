@@ -6,11 +6,11 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-na
 import { Colours } from '../Theme/Colours/Color';
 import { Fonts, FontSize } from '../Theme/FontsSize';
 import { scale, verticalScale } from '../Theme/Normalization';
-
+import type { RootState } from '../State/Store';
 import HomeScreen from '../Screens/Home/HomeScreen';
 import BookingsScreen from '../Screens/Bookings/BookingsScreen';
 import ProfileScreen from '../Screens/Profile/ProfileScreen';
-
+import { useSelector } from 'react-redux';
 const Tab = createBottomTabNavigator();
 
 interface TabBarItemProps {
@@ -23,6 +23,7 @@ interface TabBarItemProps {
 const TabBarItem = ({ label, isFocused, onPress, iconName }: TabBarItemProps) => {
   const translateY = useSharedValue(0);
 
+
   useEffect(() => {
     translateY.value = withTiming(isFocused ? -verticalScale(16) : 0, {
       duration: 200,
@@ -34,6 +35,8 @@ const TabBarItem = ({ label, isFocused, onPress, iconName }: TabBarItemProps) =>
       transform: [{ translateY: translateY.value }],
     };
   });
+
+
 
   const activeIconColor = Colours.white;
   const inactiveIconColor = '#8E8E93';
@@ -68,8 +71,30 @@ const TabBarItem = ({ label, isFocused, onPress, iconName }: TabBarItemProps) =>
 };
 
 const CustomTabBar = ({ state, descriptors, navigation }: any) => {
+
+   const isSticky = useSelector(
+    (state: RootState) => state.sticky.isSticky
+  );
+ const translateY = useSharedValue(0);
+
+  useEffect(() => {
+    translateY.value = withTiming(
+      isSticky ? verticalScale(120) : 0,
+      {
+        duration: 300,
+      }
+    );
+  }, [isSticky]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: translateY.value,
+      },
+    ],
+  }));
   return (
-    <View style={styles.tabBarContainer}>
+    <Animated.View style={[styles.tabBarContainer,animatedStyle]}>
       {state.routes.map((route: any, index: number) => {
         const { options } = descriptors[route.key];
         const label =
@@ -112,7 +137,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: any) => {
           />
         );
       })}
-    </View>
+    </Animated.View>
   );
 };
 

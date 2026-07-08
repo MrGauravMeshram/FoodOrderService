@@ -3,7 +3,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import React from 'react'
+import React,{useState,useEffect} from 'react'
 import { FontSize, Fonts } from '../../../Theme/FontsSize';
 import { Colours } from '../../../Theme/Colours/Color';
 import { useNavigation } from '@react-navigation/native';
@@ -66,11 +66,12 @@ const Style = StyleSheet.create({
   headerText: {
     fontSize: FontSize.lg,
     fontFamily: Fonts.MontserrateSemiBold,
-    color: Colours.white
+    color: Colours.white,
+    width:scale(200)
   },
   subtitle: {
     color: Colours.white,
-    maxWidth: scale(365),
+    maxWidth: scale(200),
   },
   money: {
     height: scale(40),

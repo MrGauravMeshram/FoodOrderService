@@ -40,5 +40,8 @@ export const style = StyleSheet.create({
     },
     Banner: {
         marginTop: verticalScale(10),
+    },
+    minus:{
+        fontSize:FontSize.lr
     }
 })

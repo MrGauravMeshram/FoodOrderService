@@ -35,6 +35,7 @@ const SearchBar = ({ title = 'Search Food What You Want', value, onChangeText, e
         placeholder={title}
         placeholderTextColor='grey'
         editable={editable}
+        
       />
     </View>
   )

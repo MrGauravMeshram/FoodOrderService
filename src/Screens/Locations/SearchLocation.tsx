@@ -1,27 +1,32 @@
-import { View, Text, StyleSheet, StatusBar, Alert, ScrollView } from 'react-native'
-import React, { useEffect, useState } from 'react'
+import { View, Text, StyleSheet, StatusBar, Alert, ScrollView, FlatList, TouchableOpacity } from 'react-native'
+import React, { useEffect, useState, useRef } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import HeaderLocation from './component/HeaderLocation'
 import { Colours } from '../../Theme/Colours/Color'
 import { Fonts } from '../../Theme/FontsSize'
 import SearchBar from '../../Component/SearchBar'
 import Geolocation from 'react-native-geolocation-service';
-import { reverseGeocode } from "../../helpers/geoapify";
+import { searchPlaces, reverseGeocode } from "../../helpers/geoapify";
 import LocationCard from './component/LocationCard'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState } from '../../State/Store'
 import { loadSavedData, deleteAddress, setSelectedLocation } from '../../State/AddressSlice'
 import { getStorage, saveStorage } from '../../Storage/AddressStore'
 import { Address } from '../../utility/Address'
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { scale, verticalScale } from '../../Theme/Normalization'
 import ScalePressable from '../../Component/ScalePressable'
 
 const SearchLocation = ({ navigation }: any) => {
     const dispatch = useDispatch()
+    const [searchText, setSearchText] = useState('');
+    const skipNextReverseGeocode = useRef(false);
+    const [searchResults, setSearchResults] = useState<any[]>([]);
     const addressState = useSelector((state: RootState) => state.address)
     const savedAddresses = addressState.savedAddresses
     const [currentLocation, setCurrentLocation] = useState<string>('')
-
+    const [selectedAddress, setSelectedAddress] = useState<any[]>([]);
+    
     useEffect(() => {
         const loadInitialData = async () => {
             try {
@@ -34,6 +39,12 @@ const SearchLocation = ({ navigation }: any) => {
             }
         };
         loadInitialData();
+        if (skipNextReverseGeocode.current) {
+            skipNextReverseGeocode.current = false;
+            return;
+        }
+
+
 
         Geolocation.getCurrentPosition(
             async position => {
@@ -59,6 +70,28 @@ const SearchLocation = ({ navigation }: any) => {
             }
         );
     }, []);
+    useEffect(() => {
+        if (!searchText.trim()) {
+            setSearchResults([]);
+            return;
+        }
+
+        const delayDebounce = setTimeout(async () => {
+            const results = await searchPlaces(searchText);
+            setSearchResults(results || []);
+        }, 300);
+
+        return () => clearTimeout(delayDebounce);
+    }, [searchText]);
+
+
+
+    const fetchAddress = async (lat: number, lon: number) => {
+        const res = await reverseGeocode(lat, lon);
+        if (res && res.properties) {
+            setSelectedAddress(res.properties.formatted);
+        }
+    };
 
     const handleDeleteAddress = (id: string) => {
         Alert.alert(
@@ -138,9 +171,49 @@ const SearchLocation = ({ navigation }: any) => {
 
             <ScrollView contentContainerStyle={{ paddingBottom: verticalScale(24) }} showsVerticalScrollIndicator={false}>
                 <View style={Style.searchBox}>
-                    <SearchBar title={'Seach a Location'} />
+                    <SearchBar
+                        title="Search a Location"
+                        value={searchText}
+                        onChangeText={setSearchText}
+                    />
                 </View>
+                {searchResults.length > 0 && (
+                    <View style={Style.searchResultsContainer}>
+                        <FlatList
+                            data={searchResults}
+                            keyExtractor={(item, index) => item.properties.place_id || index.toString()}
+                            renderItem={({ item }) => (
+                                <TouchableOpacity
+                                    style={Style.searchResultItem}
+                                    onPress={() => {
+                                        const [lon, lat] = item.geometry.coordinates;
+                                        const newAddress = {
+                                            id: Date.now().toString(),
+                                            title: "Recent",
+                                            address: item.properties.formatted,
+                                            latitude: lat,
+                                            longitude: lon,
+                                        };
 
+                                        setSelectedAddress(prev => [
+                                            newAddress,
+                                            ...prev,
+                                        ]);
+
+                                        setSearchText('');
+                                        setSearchResults([]);
+                                    }}
+                                >
+                                    <MaterialIcons name="location-on" size={20} color={Colours.gray} />
+                                    <Text style={Style.searchResultText} numberOfLines={2}>
+                                        {item.properties.formatted}
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+                            keyboardShouldPersistTaps="handled"
+                        />
+                    </View>
+                )}
                 <ScalePressable
                     style={{
                         paddingHorizontal: scale(16),
@@ -158,7 +231,25 @@ const SearchLocation = ({ navigation }: any) => {
                     onPress={() => navigation.navigate("AddMapScreen")}>
                     <LocationCard icon="add-location" title="Add New Address" address={''} />
                 </ScalePressable>
+            
+                {selectedAddress.length > 0 && (
+                    <View style={{ paddingHorizontal: 16 ,marginTop:16}}>
 
+                        <Text style={Style.sectionTitle}>
+                            Recent Addresses
+                        </Text>
+                         
+                        {selectedAddress.map(item => (
+                            <LocationCard
+                                key={item.id}
+                                icon="watch-later"
+                                title={item.address}
+                                address=""
+                            />
+                        ))}
+
+                    </View>
+                )}
                 {savedAddresses && savedAddresses.length > 0 && (
                     <View style={{ marginTop: verticalScale(24), paddingHorizontal: scale(16) }}>
                         <Text style={Style.sectionTitle}>Saved Addresses</Text>
@@ -215,5 +306,33 @@ const Style = StyleSheet.create({
         textTransform: 'uppercase',
         marginBottom: verticalScale(8),
         marginLeft: scale(4),
-    }
+    },
+    searchResultText: {
+        fontSize: 14,
+        color: Colours.charcoal,
+        flex: 1,
+    },
+    searchResultItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 14,
+        borderBottomWidth: 0.5,
+        borderBottomColor: Colours.BoneWhite,
+        gap: 10,
+    },
+    searchResultsContainer: {
+        position: 'absolute',
+        top: 60,
+        left: 0,
+        right: 0,
+        backgroundColor: Colours.white,
+        borderRadius: 10,
+        maxHeight: 250,
+        zIndex: 9999,
+
+        shadowColor: Colours.Black,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    },
 })
