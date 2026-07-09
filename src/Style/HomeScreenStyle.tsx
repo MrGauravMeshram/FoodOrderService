@@ -27,7 +27,7 @@ export const style = StyleSheet.create({
     },
     searchHeader: {
         width: "100%",
-      
+        paddingTop: scale(30),
         marginTop: verticalScale(20),
         paddingHorizontal: scale(16),
         paddingVertical: verticalScale(10),
@@ -41,7 +41,7 @@ export const style = StyleSheet.create({
     Banner: {
         marginTop: verticalScale(10),
     },
-    minus:{
-        fontSize:FontSize.lr
+    minus: {
+        fontSize: FontSize.lr
     }
 })

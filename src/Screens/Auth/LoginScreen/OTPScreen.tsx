@@ -72,9 +72,14 @@ const OtpScreen = ({ navigation, route }: any) => {
                 </View>
                 <View style={{ marginTop: 10, }}><Text>{`Didn't Receive the Otp ? Retry`}{sendOtp ? <Text>{` in ${time}`}</Text> : <Text> Via:</Text>} </Text></View>
                 <View style={{ flexDirection: "row", gap: 8, }}>
-                    <TouchableOpacity style={Style.messbox} onPress={sendMessage}>    <MaterialIcons name="message" color="#000" size={14} />
-                        <Text>SMS</Text></TouchableOpacity>
-                    <TouchableOpacity style={Style.messbox} onPress={handleCall}>  <Zocial name="call" color="#000" size={14} /> <Text>Call</Text></TouchableOpacity>
+                    <TouchableOpacity style={Style.messbox} onPress={sendMessage}>
+                        <MaterialIcons name="message" color="#000" size={14} />
+                        <Text>SMS</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={Style.messbox} onPress={handleCall}>
+                        <Zocial name="call" color="#000" size={14} />
+                        <Text>Call</Text>
+                    </TouchableOpacity>
                 </View>
                 <View style={Style.btn}>
                     <Button title="Verify and Processed" disabled={!otpComplete} onPress={() => navigation.navigate("Home")} />

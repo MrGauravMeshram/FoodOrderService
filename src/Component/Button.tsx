@@ -12,7 +12,7 @@ type props = {
 
 const Button = ({ title, onPress, disabled }: props) => {
   return (
-    <TouchableOpacity style={Style.btnContainer} onPress={onPress} disabled={disabled}>
+    <TouchableOpacity style={[Style.btnContainer, disabled && Style.btnDisable]} onPress={onPress} disabled={disabled}>
       <Text style={Style.btntext}>{title}</Text>
     </TouchableOpacity>
   )
@@ -32,5 +32,8 @@ const Style = StyleSheet.create({
     fontFamily: Fonts.MontserrateSemiBold,
     fontSize: FontSize.lg,
     color: Colours.white
+  },
+  btnDisable: {
+    opacity: 0.5
   }
 })

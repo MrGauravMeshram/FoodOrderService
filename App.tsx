@@ -7,14 +7,14 @@ import { store } from './src/State/Store'
 import NoInternetScreen from './src/Screens/NoInternetScreen/NoInternetScreen'
 import Toast from 'react-native-toast-message';
 import useInternet from './src/utility/NoInternet';
-
+import {toastConfig} from './src/Component/CustomToast/CustomToast';
 const App = () => {
   const isConnected = useInternet();
   return (
     isConnected ? <Provider store={store}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <StackNavigation />
-        <Toast position="bottom" />
+        <Toast position="bottom" config={toastConfig} swipeable={false} />
       </GestureHandlerRootView>
     </Provider> : <NoInternetScreen />
   )

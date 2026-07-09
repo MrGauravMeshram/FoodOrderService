@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet, Image, Dimensions, StatusBar } from 'react-native';
-import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, Dimensions, StatusBar, BackHandler } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import OtpInput from './Components/OtpInput';
 import { FontSize, Fonts } from '../../../Theme/FontsSize';
 import { Colours } from '../../../Theme/Colours/Color';
@@ -16,12 +17,63 @@ import { scale, verticalScale } from '../../../Theme/Normalization';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 const { width } = Dimensions.get('window');
 
+
+
+
+
+
+
+
 const LoginScreen = ({ navigation }: any) => {
 
 
   const [checkNumber, setCheckNumber] = useState(false)
-
+  const backPressed = useRef(false);
   const [number, setNumber] = useState("")
+  useFocusEffect(
+    useCallback(() => {
+
+      const backAction = () => {
+
+        if (backPressed.current) {
+          BackHandler.exitApp();
+          return true;
+        }
+
+
+        backPressed.current = true;
+
+
+        Toast.show({
+          type: 'info',
+          text1: 'Are you sure want to exit?',
+          text2: 'Press back again to exit',
+          visibilityTime: 1500,
+        });
+
+
+        const timer = setTimeout(() => {
+          backPressed.current = false;
+        }, 2000);
+
+
+        return true;
+      };
+
+
+      const backHandle = BackHandler.addEventListener(
+        'hardwareBackPress',
+        backAction
+      );
+
+
+      return () => {
+        backHandle.remove();
+      };
+
+
+    }, [])
+  );
   const sendOtp = () => {
 
     if (number.length !== 10) {
@@ -38,7 +90,7 @@ const LoginScreen = ({ navigation }: any) => {
     Toast.show({
       type: "success",
       text1: "OTP sent successfully",
-      position: "bottom"
+      position: "top"
     });
 
 
@@ -47,6 +99,7 @@ const LoginScreen = ({ navigation }: any) => {
     });
 
   }
+
 
 
 

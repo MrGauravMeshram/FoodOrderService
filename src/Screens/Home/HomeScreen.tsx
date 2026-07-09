@@ -32,16 +32,15 @@ import { Address } from '../../utility/Address';
 
 const { width } = Dimensions.get('window');
 
-
 const HomeScreen = () => {
 const [isSticky, setLocalIsSticky] = useState(false);
 const [stickyPosition, setStickyPosition] = useState(0);
-  const scrollRef = useAnimatedRef();
-  const scrollOffset = useScrollOffset(scrollRef)
+const scrollRef = useAnimatedRef();
+const scrollOffset = useScrollOffset(scrollRef)
 const dispatch = useDispatch<AppDispatch>()
-  const selectedLocation = useSelector((state: RootState) => state.address.selectedLocation);
-  const addressState = useSelector((state: RootState) => state.address);
-  const [storageLoaded, setStorageLoaded] = useState(false);
+const selectedLocation = useSelector((state: RootState) => state.address.selectedLocation);
+const addressState = useSelector((state: RootState) => state.address);
+const [storageLoaded, setStorageLoaded] = useState(false);
 
   useEffect(() => {
     const loadInitialData = async () => {
@@ -70,11 +69,7 @@ const dispatch = useDispatch<AppDispatch>()
     }
   }, [storageLoaded, selectedLocation]);
 
-  ExitApp();
-  useEffect(() => {
-    console.log("stickyPosition:", stickyPosition);
-  }, [stickyPosition]);
-
+  ExitApp();                                                                                                                                                                                  
 
   useEffect(() => {
     dispatch(setIsSticky(isSticky));
@@ -252,7 +247,7 @@ const dispatch = useDispatch<AppDispatch>()
             snapEnabled
             data={BannerData}
             scrollAnimationDuration={800}
-           onConfigurePanGesture={(gesture) => {
+           onConfigurePanGesture={(gesture: any) => {
     gesture
       .activeOffsetX([-10, 10]) 
       .failOffsetY([-5, 5]);    

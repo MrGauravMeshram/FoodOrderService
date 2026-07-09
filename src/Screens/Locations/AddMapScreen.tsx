@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, Animated, TextInput, Alert, Dimensions } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, Animated, TextInput, Alert, Dimensions, Keyboard } from 'react-native'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import HeaderLocation from './component/HeaderLocation'
 import { SafeAreaView } from 'react-native-safe-area-context'
